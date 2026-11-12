@@ -1,3 +1,8 @@
+const NYCID_RELYING_PARTY_CLIENT_ID = process.env.NYCID_RELYING_PARTY_CLIENT_ID || '0w6K_AXocsT2ABdwUC0tpkFV';
+const NYCID_OIDC_ENDPOINT = process.env.NYCID_OIDC_ENDPOINT || 'https://nonprd-login.nyc.gov/oidc/op/v1.0/3_DkZigi2v_eW7z-cZt8PAw-cYWQYg2d8VqABUFRZUhhzxNAdwR5brLl_h8Hqbo7Bm';
+const NYCID_LOGOUT_BASE_URL = process.env.NYCID_LOGOUT_BASE_URL || 'https://accounts-nonprd.nyc.gov/account';
+const NYCID_ACCOUNTS_SCOPE = process.env.NYCID_ACCOUNTS_SCOPE || 'gov.nyc.accounts-nonprd';
+
 module.exports = function(environment) {
   const ENV = {
     modulePrefix: 'client',
@@ -5,8 +10,10 @@ module.exports = function(environment) {
     rootURL: '/',
     locationType: 'auto',
     host: getHost(environment),
+    NYCID_LOGOUT_BASE_URL,
     NYCIDDomain: getOAuthDomain(environment),
-    NYCIDLocation: getOAuthLoginEndpoint(environment),
+    NYCIDLocation: `${NYCID_OIDC_ENDPOINT}/authorize?response_type=code&client_id=${NYCID_RELYING_PARTY_CLIENT_ID}`,
+    NYCIDScope: `openid email profile uid ${NYCID_ACCOUNTS_SCOPE}`,
     maintenanceTimes: getMaintenanceTimes(),
     featureFlagPhishingWarning: getFeatureFlagPhishingWarning(),
     featureFlagShowSandboxWarning: getFeatureFlagShowSandboxWarning(),
@@ -100,34 +107,6 @@ function getOAuthDomain(environment) {
 
   if (environment === 'production') {
     return NYCID_DOMAIN || 'https://www1.nyc.gov';
-  }
-
-  if (environment === 'test') {
-    return '';
-  }
-
-  return '';
-}
-
-function getOAuthLoginEndpoint(environment) {
-  const { NYCID_CLIENT_ID, HOST } = process.env;
-
-  const DOMAIN = getOAuthDomain(environment);
-
-  // plain local development, no local backing server
-  if (environment === 'development' && !HOST) {
-    return `${DOMAIN}/login#access_token=test`;
-  }
-
-  // if we're running locally and a HOST is provided
-  if (environment === 'development' && HOST) {
-    const NYCID_CLIENT_ID_LOCAL = 'applicant-portal-local';
-
-    return `${DOMAIN}/account/api/oauth/authorize.htm?response_type=token&client_id=${NYCID_CLIENT_ID_LOCAL}`;
-  }
-
-  if (environment === 'production') {
-    return `${DOMAIN}/account/api/oauth/authorize.htm?response_type=token&client_id=${NYCID_CLIENT_ID}`;
   }
 
   if (environment === 'test') {

@@ -2,11 +2,9 @@ import {
   Controller,
   Get,
   Query,
-  Res,
   HttpException,
   HttpStatus,
 } from '@nestjs/common';
-import { Response } from 'express';
 import { AuthService } from './auth/auth.service';
 import { ContactService } from './contact/contact.service';
 
@@ -18,31 +16,41 @@ export class AppController {
   ) {}
 
   @Get('/login')
-  async login(@Res() res: Response, @Query('accessToken') NYCIDToken: string) {
+  async login(
+    @Query('code') code: string,
+    @Query('codeVerifier') codeVerifier: string,
+    @Query('redirectUri') redirectUri: string,
+  ) {
     try {
-      const ZAPToken = await this.authService.generateNewToken(NYCIDToken);
-      const { contactId } =
-        await this.authService.validateCurrentToken(ZAPToken);
+      const { ZAPToken, idTokenClaims, contactId } =
+        await this.authService.generateNewTokenFromCode(
+          code,
+          codeVerifier,
+          redirectUri,
+        );
+
+      const { email, sub, given_name, family_name } = idTokenClaims;
       const { emailaddress1 } =
         await this.contactService.findOneById(contactId);
 
-      res.send({
+      return {
         access_token: ZAPToken,
-        emailaddress1,
+        nycid: { email, sub, given_name, family_name },
         contactId,
-      });
+        emailaddress1,
+      };
     } catch (e) {
-      if (e instanceof HttpException) {
-        throw e;
-      } else {
-        const error = {
-          code: 'LOGIN_ERROR',
-          title: 'Failed to login',
-          detail: 'An unknown error occured while authenticating user',
-        };
-        console.log(error);
-        throw new HttpException(error, HttpStatus.INTERNAL_SERVER_ERROR);
-      }
+      if (e instanceof HttpException) throw e;
+
+      console.log(e);
+      throw new HttpException(
+        {
+          code: 'LOGIN_FAILED',
+          title: 'Could not complete login',
+          detail: `${e}`,
+        },
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
     }
   }
 }

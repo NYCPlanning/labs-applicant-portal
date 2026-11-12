@@ -6,7 +6,6 @@ import {
   HttpException,
   HttpStatus,
   Query,
-  Patch,
   UseGuards,
   UsePipes,
   Body,
@@ -73,15 +72,6 @@ export class ContactController {
   @Post('/')
   async create(@Body() body) {
     return await this.contactService.create(body);
-  }
-
-  @UseGuards(AuthenticateGuard)
-  @UsePipes(JsonApiDeserializePipe)
-  @Patch('/:id')
-  async update(@Param('id') id, @Session() session, @Body() body) {
-    const { NYCIDToken } = session;
-
-    return this.contactService.synchronize(id, NYCIDToken);
   }
 
   @UseGuards(AuthenticateGuard)
