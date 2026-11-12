@@ -96,6 +96,10 @@ jobs:
       MAINTENANCE_END: ${{ vars.MAINTENANCE_END }}
       NYCID_CLIENT_ID: ${{ vars.NYCID_CLIENT_ID }}
       NYCID_DOMAIN: ${{ vars.NYCID_DOMAIN }}
+      NYCID_OIDC_ENDPOINT: ${{ vars.NYCID_OIDC_ENDPOINT }}
+      NYCID_RELYING_PARTY_CLIENT_ID: ${{ vars.NYCID_RELYING_PARTY_CLIENT_ID }}
+      NYCID_LOGOUT_BASE_URL: ${{ vars.NYCID_LOGOUT_BASE_URL }}
+      NYCID_ACCOUNTS_SCOPE: ${{ vars.NYCID_ACCOUNTS_SCOPE }}
     steps:
       - uses: actions/checkout@v4
         with:
