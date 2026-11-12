@@ -30,7 +30,16 @@ export default function() {
   this.get('/projects/:id');
   this.patch('/projects/:id');
 
-  this.get('/login', () => ({ ok: true }));
+  this.get('/login', (schema) => {
+    const contact = schema.contacts.first();
+
+    return {
+      access_token: 'test-zap-token',
+      nycid: { email: contact?.emailaddress1, sub: 'test-sub' },
+      contactId: contact?.id,
+      emailaddress1: contact?.emailaddress1,
+    };
+  });
   this.get('/logout');
 
   this.get('/packages');

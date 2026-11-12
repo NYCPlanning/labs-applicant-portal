@@ -1,14 +1,9 @@
 import { Injectable, NestMiddleware } from '@nestjs/common';
-import jwt from 'jsonwebtoken';
 import { AuthService } from './auth/auth.service';
-import { ConfigService } from './config/config.service';
 
 @Injectable()
 export class AuthMiddleware implements NestMiddleware {
-  constructor(
-    private readonly authService: AuthService,
-    private readonly config: ConfigService,
-  ) {}
+  constructor(private readonly authService: AuthService) {}
 
   async use(req: any, res: any, next: () => void) {
     // skip for the login route
@@ -57,33 +52,5 @@ export class AuthMiddleware implements NestMiddleware {
     } catch (e) {
       next();
     }
-  }
-
-  // spoof a token for the creeper user, provided their verified token and email param
-  // returns a new token with new credentials, allowing all routes access to the spoofed user's
-  // resources
-  async _spoofToken(validatedToken, creeperEmail) {
-    const NYCID_TOKEN_SECRET = this.config.get('NYCID_TOKEN_SECRET');
-
-    // these simulate the flow of authentication for the app
-    const spoofedNycIdToken = jwt.sign(
-      {
-        ...validatedToken,
-        // because #generateNewToken uses GUID to search for a user first, we should
-        // make this null so that the method then opts for e-mail-based search
-        // REDO: Remove implicit contact-search behavior from auth into separate methods
-        GUID: null,
-        mail: creeperEmail,
-      },
-      NYCID_TOKEN_SECRET,
-    );
-    const spoofedZapToken =
-      await this.authService.generateNewToken(spoofedNycIdToken);
-    const validatedSpoofedToken =
-      await this.authService.validateCurrentToken(spoofedZapToken);
-
-    validatedSpoofedToken.isCreeper = true;
-
-    return validatedSpoofedToken;
   }
 }

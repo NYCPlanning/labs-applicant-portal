@@ -1,15 +1,13 @@
 import jwt from 'jsonwebtoken';
 
-export const doLogin = (appServer, request) => {
-  // the signing secret arg here is copied from the test.env file
-  // this should be dealt with in a different way...
-  const mockJWT = jwt.sign(
+// Signs a ZAP token directly, skipping the NYC.ID login.
+// Auth only checks the signature (ZAP_TOKEN_SECRET = 'test') and a contactId.
+export const doLogin = (contactId = 'test'): string =>
+  jwt.sign(
     {
+      contactId,
       mail: 'labs_dl@planning.nyc.gov',
-      exp: 1565932329 * 100,
+      exp: Math.floor(Date.now() / 1000) + 60 * 60, // 1 hour
     },
     'test',
   );
-
-  return request(appServer).get(`/login?accessToken=${mockJWT}`);
-};

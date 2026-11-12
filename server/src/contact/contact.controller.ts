@@ -6,17 +6,13 @@ import {
   HttpException,
   HttpStatus,
   Query,
-  Patch,
   UseGuards,
-  UsePipes,
-  Body,
   Param,
 } from '@nestjs/common';
 import { ContactService } from './contact.service';
 import { JsonApiSerializeInterceptor } from '../json-api-serialize.interceptor';
 import { CONTACT_ATTRS } from './contacts.attrs';
 import { AuthenticateGuard } from '../authenticate.guard';
-import { JsonApiDeserializePipe } from '../json-api-deserialize.pipe';
 import { NycidService } from './nycid/nycid.service';
 
 @UseInterceptors(
@@ -57,15 +53,6 @@ export class ContactController {
     } else {
       return this.contactService.findOneByEmail(email);
     }
-  }
-
-  @UseGuards(AuthenticateGuard)
-  @UsePipes(JsonApiDeserializePipe)
-  @Patch('/:id')
-  async update(@Param('id') id, @Session() session, @Body() body) {
-    const { NYCIDToken } = session;
-
-    return this.contactService.synchronize(id, NYCIDToken);
   }
 
   @UseGuards(AuthenticateGuard)
