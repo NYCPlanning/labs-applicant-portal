@@ -39,6 +39,8 @@ describe('CityPayController (e2e)', () => {
 
       ZAP_TOKEN_SECRET: 'test',
       NYCID_TOKEN_SECRET: 'test',
+      NYCID_OIDC_ENDPOINT: 'https://nycid-oidc.test',
+      NYCID_RELYING_PARTY_CLIENT_ID: 'test-client-id',
     });
 
     configService = new ConfigService('empty.env');

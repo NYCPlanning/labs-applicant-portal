@@ -102,21 +102,6 @@ export class NycidService {
     };
   }
 
-  public async getNycidOAuthUser(accessToken) {
-    try {
-      const { body: user } = await this.makeNycidRequest(
-        'GET',
-        '/account/api/oauth/user.htm',
-        {},
-        accessToken,
-      );
-
-      return user;
-    } catch (e) {
-      console.log(e);
-    }
-  }
-
   private makeNycidRequest(method, path, query, accessToken?: string) {
     const NYCID_SERVICE_ACCOUNT_USERNAME =
       this.config.get('NYCID_SERVICE_ACCOUNT_USERNAME') ||

@@ -1,24 +1,14 @@
 import Route from '@ember/routing/route';
-import { inject as service } from '@ember/service';
-import window from 'ember-window-mock';
 
+// Return point after editing the NYC.ID profile (see user-badge.js).
+// Name changes are picked up at the next login, when the server
+// updates the CRM contact from NYC.ID userinfo, so this route only redirects.
 export default class AuthSyncRoute extends Route {
-  @service
-  session;
-
   queryParams = {
     to: {},
   };
 
-  async model({ to = '/' }) {
-    const { authenticated } = this.session.data;
-
-    const contact = await this.store.findRecord('contact', authenticated.contactId);
-
-    if (window.document.referrer.includes('nyc.gov')) {
-      await contact.save();
-    }
-
+  model({ to = '/' }) {
     this.transitionTo(to);
   }
 }

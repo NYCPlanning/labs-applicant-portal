@@ -4,7 +4,6 @@ import request from 'supertest';
 import nock from 'nock';
 import mockedEnv from 'mocked-env';
 import { doLogin } from './helpers/do-login';
-import { extractJWT } from './helpers/extract-jwt';
 import { oauthMock } from './helpers/mocks/oauth';
 import { v4 as uuidv4 } from 'uuid';
 import { SharepointService } from 'src/sharepoint/sharepoint.service';
@@ -31,6 +30,8 @@ describe('DocumentController (e2e)', () => {
 
       ZAP_TOKEN_SECRET: 'test',
       NYCID_TOKEN_SECRET: 'test',
+      NYCID_OIDC_ENDPOINT: 'https://nycid-oidc.test',
+      NYCID_RELYING_PARTY_CLIENT_ID: 'test-client-id',
     });
 
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -116,7 +117,7 @@ describe('DocumentController (e2e)', () => {
 
   it('Client can POST to /document endpoint and upload a document', async () => {
     const server = app.getHttpServer();
-    const token = extractJWT(await doLogin(server, request));
+    const token = doLogin();
 
     // mock a file that says "buffer"
     const file = Buffer.from([0x62, 0x75, 0x66, 0x66, 0x65, 0x72]);

@@ -13,25 +13,46 @@ import { setupMirage } from 'ember-cli-mirage/test-support';
 import { currentSession, authenticateSession } from 'ember-simple-auth/test-support';
 import { Response } from 'ember-cli-mirage';
 
-const DUMMY_TOKEN = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c';
+const TEST_CODE = 'test-code';
+const TEST_VERIFIER = 'test-verifier';
+
+// Simulates returning from NYC.ID: the sign-in button saved a code verifier in the
+// session, and NYC.ID redirected back to /login?code=…
+function returnFromNycid(owner) {
+  owner.lookup('service:session').set('data.codeVerifier', TEST_VERIFIER);
+  window.location.href = `${window.location.origin}/login?code=${TEST_CODE}`;
+}
 
 module('Acceptance | user can login', function(hooks) {
   setupApplicationTest(hooks);
   setupWindowMock(hooks);
   setupMirage(hooks);
 
-  test('AccessToken is sent to server', async function(assert) {
-    assert.expect(2);
-
+  test('Code and code verifier are sent to server', async function(assert) {
     this.server.create('contact');
-    this.server.get('/login', (schema, request) => {
-      assert.equal(request.queryParams.accessToken, DUMMY_TOKEN);
+    this.server.get('/login', (schema, { queryParams }) => {
+      assert.deepEqual(queryParams, {
+        code: TEST_CODE,
+        codeVerifier: TEST_VERIFIER,
+        redirectUri: `${window.location.origin}/login`,
+      });
+
+      const contact = schema.contacts.first();
+
+      return {
+        access_token: 'test-zap-token',
+        nycid: { email: contact.emailaddress1, sub: 'test-sub' },
+        contactId: contact.id,
+        emailaddress1: contact.emailaddress1,
+      };
     });
 
-    window.location.hash = `#access_token=${DUMMY_TOKEN}`;
+    returnFromNycid(this.owner);
     await visit('/login');
 
     assert.equal(currentSession().isAuthenticated, true);
+    assert.equal(currentSession().data.authenticated.access_token, 'test-zap-token');
+    assert.notOk(currentSession().data.codeVerifier, 'code verifier is cleared after use');
   });
 
   test('User can logout', async function (assert) {
@@ -39,7 +60,7 @@ module('Acceptance | user can login', function(hooks) {
 
     this.server.create('contact');
 
-    window.location.hash = `#access_token=${DUMMY_TOKEN}`;
+    returnFromNycid(this.owner);
     await visit('/login');
     await focus('[data-test-auth="menu-button"]');
     await click('[data-test-auth="logout"]');
@@ -49,7 +70,6 @@ module('Acceptance | user can login', function(hooks) {
   });
 
   test('User sees error message if no CRM contact is found for their email', async function (assert) {
-    const accessToken = DUMMY_TOKEN;
     this.server.create('contact');
     this.server.get('/login', () => new Response(401, { some: 'header' }, {
       errors: [{
@@ -59,7 +79,7 @@ module('Acceptance | user can login', function(hooks) {
       }],
     }));
 
-    window.location.hash = `#access_token=${accessToken}`;
+    returnFromNycid(this.owner);
     await visit('/login');
 
     assert.ok(find('[data-test-applicant-error-message="contact-not-assigned"'));
@@ -70,10 +90,7 @@ module('Acceptance | user can login', function(hooks) {
   test('If user already logged in, revisiting index reroutes them to projects page', async function (assert) {
     // user logs in
     this.server.create('contact');
-    this.server.get('/login', (schema, request) => {
-      assert.equal(request.queryParams.accessToken, DUMMY_TOKEN);
-    });
-    window.location.hash = `#access_token=${DUMMY_TOKEN}`;
+    returnFromNycid(this.owner);
     await visit('/login');
 
     // because user is already logged in, route should redirect to /projects
@@ -89,13 +106,22 @@ module('Acceptance | user can login', function(hooks) {
     assert.equal(currentURL(), '/');
   });
 
-  test('User sees error message if no access token present', async function (assert) {
+  test('User sees error detail if NYC.ID rejects the code', async function (assert) {
     this.server.create('contact');
+    this.server.get('/login', () => new Response(401, {}, {
+      errors: [{
+        code: 'NYCID_CODE_EXCHANGE_FAILED',
+        title: 'Could not complete NYC.ID login',
+        detail: 'NYC.ID rejected the authorization code.',
+        status: 401,
+      }],
+    }));
 
+    returnFromNycid(this.owner);
     await visit('/login');
 
     assert.dom('[data-test-error-key="detail"][data-test-error-idx="0"]')
-      .hasText('detail: Invalid auth params - "access_token" missing.');
+      .hasText('detail: NYC.ID rejected the authorization code.');
   });
 
   test('User is sent to validation instructions if their account is invalid', async function (assert) {
@@ -104,7 +130,7 @@ module('Acceptance | user can login', function(hooks) {
       isNycidEmailRegistered: true,
     });
 
-    window.location.hash = `#access_token=${DUMMY_TOKEN}`;
+    returnFromNycid(this.owner);
     try {
       await visit('/login');
     } catch (e) {
