@@ -20,7 +20,10 @@ export class NycidService {
   }
 
   public async getNycidStatus(email = '', dcp_nycid_guid) {
-    const isNycidEmailRegistered = await this.isNycidEmailRegistered(email);
+    // If there's already a nycid GUID, their e-mail is registered.
+    const isNycidEmailRegistered = dcp_nycid_guid
+      ? { is_nycid_email_registered: true }
+      : await this.isNycidEmailRegistered(email);
     const isNycidValidated = await this.isNycidValidated(dcp_nycid_guid);
 
     return {
@@ -88,14 +91,9 @@ export class NycidService {
       errors = e.response.body.ERRORS;
     }
 
+    // Unregistered only if NYC.ID says so; any other response falls back to login.
     const hasUnknownEmail = errors.hasOwnProperty('cpui.unknownEmail');
-
-    // this implies that an e-mail exists in the system. however, because NYC.ID
-    // does not enable this feature for users who are authenticated through OAUTH,
-    // it returns an "unauthorized" error: The search is unauthorized. This means that
-    // the user exists in the system, but searching for them isn't allowed.
-    const hasUnauthorizedSearch = errors.hasOwnProperty('cpui.unauthorized');
-    const is_nycid_email_registered = !hasUnknownEmail && hasUnauthorizedSearch;
+    const is_nycid_email_registered = !hasUnknownEmail;
 
     return {
       is_nycid_email_registered,
